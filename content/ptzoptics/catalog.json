@@ -680,44 +680,6 @@
       "priceTerm": "year"
     },
     {
-      "id": "horizon",
-      "name": "Horizon",
-      "category": "software",
-      "description": "A modern control interface for compatible PTZOptics cameras, bringing intelligent video tools and camera operation into one workspace. Features depend on model and firmware.",
-      "features": [
-        "Unified camera interface",
-        "Automation on supported cameras",
-        "Model and firmware compatibility review"
-      ],
-      "variants": [
-        "Horizon - model/firmware dependent"
-      ],
-      "image": "/assets/brands/ptzoptics/horizon.webp",
-      "imageAlt": "Horizon manufacturer product image",
-      "source": "software: Software/Horizon/Horizon-1.png",
-      "status": "current",
-      "manufacturerUrl": "https://docs.ptzoptics.com/apps/"
-    },
-    {
-      "id": "ptzcontrol-pro2",
-      "name": "PTZControl Pro 2",
-      "category": "software",
-      "description": "Mobile camera-control software for supported PTZOptics systems. Confirm the device platform, camera network and supported functions before deployment.",
-      "features": [
-        "Mobile camera controls",
-        "Supported iOS devices",
-        "Camera/network compatibility review"
-      ],
-      "variants": [
-        "PTZControl Pro 2 (iOS)"
-      ],
-      "image": "/assets/brands/ptzoptics/ptzcontrol-pro2.webp",
-      "imageAlt": "PTZControl Pro 2 manufacturer product image",
-      "source": "software: Software/Mobile Apps/iOS/PTZ Control Pro 2/App Icons/PTZ-Control-Pro-2-iOs-App-Icon.png",
-      "status": "current",
-      "manufacturerUrl": "https://docs.ptzoptics.com/apps/"
-    },
-    {
       "id": "hcm-1",
       "name": "HCM-1 small wall mount",
       "category": "accessories",
@@ -824,7 +786,6 @@
         "Installation compatibility review"
       ],
       "variants": [
-        "HCM-2C-BK",
         "HCM-2C-WH"
       ],
       "image": "/assets/brands/ptzoptics/hcm-2c.webp",
@@ -969,28 +930,6 @@
       ]
     },
     {
-      "id": "hdsdi-cables",
-      "name": "3G-SDI camera cables",
-      "category": "accessories",
-      "description": "Pre-terminated cables for carrying camera video to compatible production equipment. Match the cable length, installation rating and required video format.",
-      "features": [
-        "25, 50, 75 and 100-foot options",
-        "Male-to-male SDI connections",
-        "Baseband video workflows"
-      ],
-      "variants": [
-        "HDSDI-25",
-        "HDSDI-50",
-        "HDSDI-75",
-        "HDSDI-100"
-      ],
-      "image": "/assets/brands/ptzoptics/hdsdi-cables.webp",
-      "imageAlt": "3G-SDI camera cables manufacturer product image",
-      "source": "mounts-cables-and-accessories: Mounts, Cables and Accessories/HDSDI/HDSDI-50/Product-Photo-HDSDI-50-Cutout-Angle-Left.png",
-      "status": "current",
-      "manufacturerUrl": "https://ptzoptics.com/"
-    },
-    {
       "id": "pt-psb-u",
       "name": "PT-PSB-U camera power supply",
       "category": "accessories",
@@ -1015,25 +954,6 @@
           "priceBasis": "MAP"
         }
       ]
-    },
-    {
-      "id": "pt-ps-boxcam-u",
-      "name": "PT-PS-BOXCAM-U power supply",
-      "category": "accessories",
-      "description": "A spare international supply for supported box and Studio camera models. Confirm the model-specific power specification before ordering.",
-      "features": [
-        "Supported box/Studio models",
-        "International adapter set",
-        "Model-specific compatibility"
-      ],
-      "variants": [
-        "PT-PS-BOXCAM-U"
-      ],
-      "image": "/assets/brands/ptzoptics/pt-ps-boxcam-u.webp",
-      "imageAlt": "PT-PS-BOXCAM-U power supply manufacturer product image",
-      "source": "mounts-cables-and-accessories: Mounts, Cables and Accessories/Power Supply/PT-PS-BOXCAM-U/Product-Photo-PT-PS-BOXCAM-U-Cutout-Angle-Left.png",
-      "status": "verify-current",
-      "manufacturerUrl": "https://ptzoptics.com/"
     },
     {
       "id": "pt-remote",
