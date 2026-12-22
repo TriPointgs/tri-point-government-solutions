@@ -1,38 +1,127 @@
-name: ContentMX Procurement Insights Import
+name: ContentMX insights
 on:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: contentmx-insights-import
+  group: contentmx-insights
   cancel-in-progress: false
 jobs:
   import:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      changed: ${{ steps.scope.outputs.changed }}
+      base: ${{ steps.scope.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
       - run: npm ci
-      - name: Fetch and import external previews
+      - name: Import and validate public content
         env:
           CONTENTMX_RSS_URL: 'https://Tripointgs.lll-ll.com?rss&n=104543&content=all&max=50'
-        run: node scripts/import-contentmx.mjs
-      - name: Run site validation
-        run: npm run build
-      - name: Commit only newly imported previews
         run: |
+          node scripts/import-contentmx.mjs
+          npm run build
+      - name: Package only newly added blog entries
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
           git add -- content/blog/
-          if git diff --cached --quiet; then
-            echo "No new previews."
+          python3 - <<'PY'
+          import os, re, subprocess
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          if git('diff','--name-only','-z') or git('ls-files','--others','--exclude-standard','-z'):
+              raise SystemExit('Unexpected unstaged or untracked files')
+          fields = git('diff','--cached','--name-status','--no-renames','-z').split(b'\0')[:-1]
+          if len(fields) % 2 or len(fields) > 24:
+              raise SystemExit('Invalid change count')
+          for status,path in zip(fields[::2],fields[1::2]):
+              if status != b'A' or not re.fullmatch(rb'content/blog/[a-z0-9]+(?:-[a-z0-9]+)*\.json',path):
+                  raise SystemExit('Out-of-scope change')
+              if not git('ls-files','-s','--',os.fsdecode(path)).startswith(b'100644 '):
+                  raise SystemExit('Unexpected file mode')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              out.write('changed='+('true' if fields else 'false')+'\n')
+              out.write('base='+git('rev-parse','HEAD').decode().strip()+'\n')
+          PY
+          git diff --cached --binary -- content/blog/ > "$RUNNER_TEMP/contentmx.patch"
+          test "$(wc -c < "$RUNNER_TEMP/contentmx.patch")" -le 262144
+      - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          name: contentmx-patch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/contentmx.patch
+          retention-days: 1
+  publish:
+    needs: import
+    if: github.ref == 'refs/heads/main' && needs.import.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import.outputs.base }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: contentmx-patch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/contentmx-artifact
+      - name: Verify content-only candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/contentmx-artifact/contentmx.patch"
+          test -f "$patch" && test ! -L "$patch"
+          test "$(wc -c < "$patch")" -le 262144
+          git apply --index --check "$patch"
+          git apply --index "$patch"
+          python3 - <<'PY'
+          import os, re, subprocess
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          fields = git('diff','--cached','--name-status','--no-renames','-z').split(b'\0')[:-1]
+          if not fields or len(fields) % 2 or len(fields) > 24:
+              raise SystemExit('Invalid change count')
+          for status,path in zip(fields[::2],fields[1::2]):
+              if status != b'A' or not re.fullmatch(rb'content/blog/[a-z0-9]+(?:-[a-z0-9]+)*\.json',path):
+                  raise SystemExit('Out-of-scope change')
+              if not git('ls-files','-s','--',os.fsdecode(path)).startswith(b'100644 '):
+                  raise SystemExit('Unexpected file mode')
+          PY
+      - name: Open one reviewable content PR
+        env:
+          GH_TOKEN: ${{ secrets.CONTENTMX_PR_TOKEN }}
+          BASE_SHA: ${{ needs.import.outputs.base }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo 'CONTENTMX_PR_TOKEN is required; no GitHub write performed.'
+            exit 1
+          fi
+          test "$GITHUB_REPOSITORY" = 'TriPointgs/tri-point-government-solutions'
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$BASE_SHA"
+          open="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and (.head.ref | startswith("automation/contentmx-"))) | .number')"
+          if [ -n "$open" ]; then
+            echo 'An existing ContentMX PR is awaiting review; no duplicate opened.'
             exit 0
           fi
-          git -c user.name="Tri-Point Insights Bot" -c user.email="info@tripointgs.com" commit -m "Publish eligible ContentMX partner previews"
-          git push origin HEAD:main
+          branch="automation/contentmx-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name 'ContentMX automation'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import public ContentMX insights'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title 'ContentMX: imported insights' --body 'Automated content-only import. Requires passing Website tests and owner review. No automatic merge or deployment.'
