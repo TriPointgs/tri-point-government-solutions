@@ -16,10 +16,10 @@ const preview=process.env.VERCEL_ENV!=='production';
 const analyticsMeasurementId = 'G-J4BCEYLBCZ';
 const analyticsPanel = `<section id="analytics-choices" class="analytics-choices" aria-labelledby="analytics-heading" hidden>
  <h2 id="analytics-heading">Cookie preferences</h2>
- <p>With your permission, we use Google Analytics cookies to understand how visitors find and use our website. <a href="/privacy#website-analytics">Privacy notice</a></p>
+ <p>We use optional analytics cookies to see how you use our website and help us improve it. <a href="/privacy#website-analytics">Privacy notice</a></p>
  <div class="analytics-actions">
-  <button type="button" class="experience-button" data-analytics-allow>Accept</button>
-  <button type="button" class="experience-button outline" data-analytics-decline>Decline</button>
+  <button type="button" class="experience-button" data-analytics-allow>Yes, I accept cookies</button>
+  <button type="button" class="experience-button outline" data-analytics-decline>No thanks</button>
  </div>
 </section>`;
 function addAnalyticsPreferences(route, trackPage) {
